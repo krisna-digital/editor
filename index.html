@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Editor Undangan</title>
+  <link rel="stylesheet" href="assets/css/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong class="brand">Editor Undangan</strong>
+    <span id="status" class="status-text">Belum terhubung</span>
+    <div class="top-actions">
+      <button id="btnPreview" class="btn ghost only-mobile" type="button">Pratinjau</button>
+      <button id="btnReload" class="btn ghost" type="button" title="Muat ulang data.json dari GitHub">Muat ulang</button>
+      <button id="btnSettings" class="btn ghost" type="button">Pengaturan</button>
+      <button id="btnSave" class="btn primary" type="button" disabled>Simpan ke GitHub</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="tabs" class="tabs" aria-label="Bagian undangan"></nav>
+    <main id="panel" class="panel"></main>
+    <aside id="previewPane" class="preview-pane">
+      <div class="preview-bar">
+        <span>Pratinjau</span>
+        <button id="btnClosePreview" class="btn ghost only-mobile" type="button">Tutup</button>
+      </div>
+      <div class="phone"><iframe id="preview" title="Pratinjau undangan"></iframe></div>
+      <p id="previewNote" class="note"></p>
+    </aside>
+  </div>
+
+  <!-- Pengaturan -->
+  <dialog id="dlgSettings">
+    <form method="dialog" id="formSettings">
+      <h2>Pengaturan GitHub</h2>
+      <label>Pemilik repo (username / organisasi)
+        <input name="owner" required placeholder="contoh: budi123">
+      </label>
+      <label>Nama repo undangan
+        <input name="repo" required placeholder="contoh: undangan">
+      </label>
+      <label>Branch
+        <input name="branch" required value="main">
+      </label>
+      <label>URL halaman undangan (GitHub Pages)
+        <input name="siteUrl" placeholder="https://budi123.github.io/undangan/">
+        <small>Dipakai untuk pratinjau, thumbnail foto, dan link tamu. Kosongkan untuk diisi otomatis.</small>
+      </label>
+      <label>Personal Access Token
+        <input name="token" type="password" autocomplete="off" placeholder="github_pat_...">
+        <small>Gunakan fine-grained token khusus repo undangan dengan izin <b>Contents: Read and write</b>. Token hanya disimpan di browser ini (localStorage), tidak pernah masuk ke repo.</small>
+      </label>
+      <label class="check"><input type="checkbox" name="cleanup" checked> Hapus otomatis file unggahan lama yang tidak dipakai lagi (folder <code>assets/uploads/</code>)</label>
+      <p id="settingsMsg" class="note"></p>
+      <div class="dlg-actions">
+        <button type="button" id="btnTest" class="btn ghost">Tes koneksi</button>
+        <button type="button" id="btnCancelSettings" class="btn ghost">Batal</button>
+        <button type="submit" class="btn primary">Simpan & muat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="assets/js/schema.js"></script>
+  <script src="assets/js/github.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
