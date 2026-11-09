@@ -7,7 +7,7 @@ ED.FONTS_SCRIPT = ['Great Vibes', 'Allura', 'Parisienne'];
 ED.FONTS_BODY = ['Cormorant Garamond', 'Playfair Display'];
 
 const person = (key) => [
-  { path: `${key}.photo`, label: 'Foto', type: 'image', slug: key, maxSize: 1200 },
+  { path: `${key}.photo`, viewPath: `${key}.photoView`, label: 'Foto', type: 'image', slug: key, maxSize: 1200, hint: 'Atur zoom dan posisi foto agar komposisi sesuai.' },
   { path: `${key}.name`, label: 'Nama lengkap', type: 'text' },
   { path: `${key}.childOf`, label: 'Keterangan anak ke-', type: 'text', hint: 'Contoh: Putra pertama dari pasangan' },
   { path: `${key}.father`, label: 'Nama ayah', type: 'text' },
@@ -36,7 +36,7 @@ ED.TABS = [
   },
   {
     id: 'sampul', label: 'Sampul', target: 'sec-cover', showCover: true, fields: [
-      { path: 'cover.image', label: 'Foto latar sampul', type: 'image', slug: 'cover', maxSize: 1600, hint: 'Disarankan foto potret (vertikal).' },
+      { path: 'cover.image', viewPath: 'cover.imageView', label: 'Foto latar sampul', type: 'image', slug: 'cover', maxSize: 1600, hint: 'Disarankan foto potret (vertikal). Atur zoom dan posisi foto di bawah.' },
       { path: 'cover.eyebrow', label: 'Teks atas', type: 'text' },
       { path: 'cover.title', label: 'Nama mempelai (judul)', type: 'text' },
       { path: 'cover.dateText', label: 'Tanggal (teks)', type: 'text' },
@@ -153,6 +153,24 @@ ED.TABS = [
         ]
       },
       { path: 'footer.credit', label: 'Kredit kecil (opsional)', type: 'text' }
+    ]
+  },
+  {
+    id: 'warna-section', label: 'Warna Section', target: 'sec-opening', fields: [
+      { type: 'heading', label: 'Warna latar setiap bagian undangan' },
+      { path: 'sectionColors.sec-cover', label: 'Sampul', type: 'color' },
+      { path: 'sectionColors.sec-opening', label: 'Pembukaan', type: 'color' },
+      { path: 'sectionColors.sec-couple', label: 'Mempelai', type: 'color' },
+      { path: 'sectionColors.sec-verse', label: 'Ayat / Doa', type: 'color' },
+      { path: 'sectionColors.sec-events', label: 'Acara', type: 'color' },
+      { path: 'sectionColors.sec-countdown', label: 'Hitung Mundur', type: 'color' },
+      { path: 'sectionColors.sec-gallery', label: 'Galeri', type: 'color' },
+      { path: 'sectionColors.sec-story', label: 'Cerita', type: 'color' },
+      { path: 'sectionColors.sec-rsvp', label: 'Ucapan & RSVP', type: 'color' },
+      { path: 'sectionColors.sec-gift', label: 'Hadiah', type: 'color' },
+      { path: 'sectionColors.sec-footer', label: 'Penutup', type: 'color' },
+      { type: 'heading', label: 'Catatan' },
+      { type: 'heading', label: 'Warna kosong = gunakan warna bawaan tema.' }
     ]
   },
   { id: 'tamu', label: 'Link Tamu', special: 'guests', target: 'sec-cover', showCover: true }

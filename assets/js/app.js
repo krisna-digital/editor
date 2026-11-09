@@ -166,7 +166,8 @@
     if (file.size > 25 * 1024 * 1024) throw new Error('File lagu terlalu besar (maks 25 MB).');
     if (file.size > 8 * 1024 * 1024) toast('Lagu cukup besar; pemuatan undangan bisa lebih lambat.');
     const m = file.name.toLowerCase().match(/\.(mp3|m4a|ogg|wav|aac)$/);
-    const path = `assets/uploads/lagu-${uid()}.${m ? m[1] : 'mp3'}`;
+    if (!m) throw new Error('Format lagu harus MP3, M4A, OGG, WAV, atau AAC.');
+    const path = `assets/uploads/lagu-${uid()}.${m[1]}`;
     stage(path, file);
     return path;
   }
@@ -229,9 +230,39 @@
     return h('div', { class: 'field' }, h('label', {}, f.label), h('div', { class: 'color-row' }, pick, txt), hint(f));
   }
 
+  function photoPositionField(viewPath) {
+    if (!viewPath) return null;
+    let v = getPath(S.data, viewPath);
+    if (!v || typeof v !== 'object') v = { zoom: 1, x: 0, y: 0 };
+    const clamp = (n, min, max) => Math.min(max, Math.max(min, Number(n) || 0));
+    const box = h('div', { class: 'photo-adjust' });
+    const update = (key, value, output) => {
+      v = { zoom: 1, x: 0, y: 0, ...(getPath(S.data, viewPath) || {}) };
+      v[key] = clamp(value, key === 'zoom' ? 1 : -50, key === 'zoom' ? 3 : 50);
+      setPath(S.data, viewPath, v);
+      if (output) output.textContent = key === 'zoom' ? `${v.zoom.toFixed(1)}×` : `${v[key]}%`;
+      changed();
+    };
+    const makeRange = (label, key, min, max, step, suffix) => {
+      const value = Number(v[key] == null ? (key === 'zoom' ? 1 : 0) : v[key]);
+      const range = h('input', { type: 'range', min, max, step, value });
+      const out = h('output', {}, key === 'zoom' ? `${value.toFixed(1)}×` : `${value}%`);
+      range.addEventListener('input', () => update(key, range.value, out));
+      return h('label', { class: 'adjust-control' }, h('span', {}, label), range, out);
+    };
+    box.append(
+      h('strong', {}, 'Atur posisi foto'),
+      makeRange('Zoom', 'zoom', 1, 3, 0.05),
+      makeRange('Geser kiri / kanan', 'x', -50, 50, 1),
+      makeRange('Geser atas / bawah', 'y', -50, 50, 1),
+      h('button', { type: 'button', class: 'btn small', onclick: () => { setPath(S.data, viewPath, { zoom: 1, x: 0, y: 0 }); changed(); renderPanel(); } }, 'Reset posisi foto')
+    );
+    return box;
+  }
+
   function mediaField(f, path, kind) {
     const isAudio = kind === 'audio';
-    const file = h('input', { type: 'file', accept: isAudio ? 'audio/*' : 'image/*', hidden: true });
+    const file = h('input', { type: 'file', accept: isAudio ? '.mp3,.m4a,.ogg,.wav,.aac,audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/aac' : 'image/*', hidden: true });
     const thumb = h('div', { class: 'thumb' });
     const player = isAudio ? h('audio', { controls: true, preload: 'none' }) : null;
     const pathEl = h('div', { class: 'path' });
@@ -269,7 +300,7 @@
       h('span', { class: 'lbl' }, f.label, tag),
       h('div', { class: 'media' }, isAudio ? null : thumb,
         h('div', { class: 'info' }, player, pathEl, h('div', { class: 'row' }, choose, remove))),
-      file, hint(f));
+      file, isAudio ? h('span', { class: 'hint' }, 'Pilih lagu baru untuk menggantikan lagu saat ini. Format MP3, M4A, OGG, WAV, AAC; maksimal 25 MB.') : photoPositionField(f.viewPath), hint(f));
   }
 
   function photosField(f, path) {
@@ -288,7 +319,8 @@
         h('div', { class: 'bar' },
           h('button', { type: 'button', title: 'Geser ke kiri', onclick: () => move(i, -1) }, '←'),
           h('button', { type: 'button', title: 'Hapus', onclick: () => del(i) }, '✕'),
-          h('button', { type: 'button', title: 'Geser ke kanan', onclick: () => move(i, 1) }, '→')))));
+          h('button', { type: 'button', title: 'Geser ke kanan', onclick: () => move(i, 1) }, '→')),
+        photoPositionField(`${path}.${i}.view`))));
       if (!a.length) grid.append(h('p', { class: 'note' }, 'Belum ada foto.'));
     };
     const move = (i, d) => {

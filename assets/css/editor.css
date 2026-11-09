@@ -123,3 +123,28 @@ dialog label.check { display: flex; gap: 8px; align-items: flex-start; font-weig
   #btnReload { display: none; }
   .brand { display: none; }
 }
+
+/* ---------- pengaturan posisi foto ---------- */
+.photo-adjust {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.photo-adjust > strong { display: block; margin-bottom: 8px; color: var(--accent); font-size: 13px; }
+.adjust-control {
+  display: grid;
+  grid-template-columns: 145px minmax(80px, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  margin: 9px 0;
+  font-size: 12px;
+}
+.adjust-control input[type="range"] { width: 100%; accent-color: var(--accent); }
+.adjust-control output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.photo-adjust .btn { margin-top: 5px; }
+@media (max-width: 520px) {
+  .adjust-control { grid-template-columns: 1fr 48px; gap: 4px 8px; }
+  .adjust-control span { grid-column: 1 / -1; }
+}
