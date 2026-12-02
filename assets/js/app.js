@@ -201,6 +201,19 @@
     stage(path, file);
     return path;
   }
+  function pickVideo(file) {
+    if (file.size > 90 * 1024 * 1024) throw new Error('File video terlalu besar (maks 90 MB).');
+    if (file.size > 30 * 1024 * 1024) toast('Video cukup besar; proses unggah dan pemuatan undangan bisa lebih lambat.');
+    const m = file.name.toLowerCase().match(/\.(mp4|mov)$/);
+    if (!m) throw new Error('Format video harus MP4 atau MOV.');
+    const path = `assets/uploads/video-${uid()}.${m[1]}`;
+    stage(path, file);
+    return path;
+  }
+  const youtubeId = (u) => {
+    const m = String(u || '').trim().match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+    return m ? m[1] : '';
+  };
 
   /* ---------- pembangun field ---------- */
   function renderField(f, base) {
@@ -211,6 +224,7 @@
       case 'names': return namesField(f, path);
       case 'image': return mediaField(f, path, 'image');
       case 'audio': return mediaField(f, path, 'audio');
+      case 'video': return videoField(f, path);
       case 'imagelist': return photosField(f, path);
       case 'checkbox': return checkField(f, path);
       case 'color': return colorField(f, path);
@@ -332,6 +346,78 @@
       h('div', { class: 'media' }, isAudio ? null : thumb,
         h('div', { class: 'info' }, player, pathEl, h('div', { class: 'row' }, choose, remove))),
       file, isAudio ? h('span', { class: 'hint' }, 'Pilih lagu baru untuk menggantikan lagu saat ini. Format MP3, M4A, OGG, WAV, AAC; maksimal 25 MB.') : photoPositionField(f.viewPath), hint(f));
+  }
+
+  function videoField(f, path) {
+    const file = h('input', { type: 'file', accept: '.mp4,.mov,video/mp4,video/quicktime', hidden: true });
+    const player = h('video', { controls: true, playsinline: true, preload: 'metadata' });
+    const frame = h('iframe', { title: 'Pratinjau YouTube', allow: 'accelerometer; encrypted-media; picture-in-picture', allowfullscreen: true, loading: 'lazy' });
+    const pathEl = h('div', { class: 'path' });
+    const tag = h('span', { class: 'tag', hidden: true }, 'belum disimpan');
+    const url = h('input', { type: 'text', placeholder: 'https://www.youtube.com/watch?v=...' });
+    const note = h('span', { class: 'hint' });
+
+    const refresh = () => {
+      const p = String(getPath(S.data, path) || '');
+      pathEl.textContent = p || 'Belum ada video';
+      tag.hidden = !S.pending.has(p);
+      const yt = youtubeId(p);
+      if (yt) {
+        player.hidden = true; player.removeAttribute('src');
+        frame.hidden = false; frame.src = `https://www.youtube-nocookie.com/embed/${yt}`;
+      } else {
+        frame.hidden = true; frame.removeAttribute('src');
+        player.hidden = !p;
+        if (p) player.src = assetUrl(p); else player.removeAttribute('src');
+      }
+      note.textContent = /\.mov$/i.test(p) ? 'Format MOV tersimpan. Sebagian browser mungkin tidak dapat memutarnya; gunakan MP4 bila video tidak tampil.' : '';
+      if (document.activeElement !== url) url.value = p;
+    };
+
+    url.addEventListener('input', () => {
+      const v = url.value.trim();
+      setPath(S.data, path, v);
+      pathEl.textContent = v || 'Belum ada video';
+      tag.hidden = !S.pending.has(v);
+      changed();
+    });
+    url.addEventListener('change', refresh);
+
+    const choose = h('button', { type: 'button', class: 'btn small', onclick: () => file.click() }, 'Pilih video');
+    const remove = h('button', {
+      type: 'button', class: 'btn small danger',
+      onclick: () => { unstage(getPath(S.data, path)); setPath(S.data, path, ''); url.value = ''; changed(); refresh(); }
+    }, 'Hapus');
+
+    file.addEventListener('change', async () => {
+      const fl = file.files[0];
+      file.value = '';
+      if (!fl) return;
+      try {
+        const old = getPath(S.data, path);
+        const np = pickVideo(fl);
+        unstage(old);
+        setPath(S.data, path, np);
+        url.value = np;
+        changed();
+        refresh();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    refresh();
+    return h('div', { class: 'field' },
+      h('span', { class: 'lbl' }, f.label, tag),
+      h('div', { class: 'media' },
+        h('div', { class: 'info' },
+          h('div', { class: 'video-preview' }, player, frame),
+          pathEl,
+          h('div', { class: 'row' }, choose, remove),
+          h('label', { class: 'video-url' }, 'Atau tempel link YouTube / URL video'),
+          url,
+          note)),
+      file,
+      h('span', { class: 'hint' }, 'Berkas MP4 atau MOV (maks 90 MB) diunggah ke assets/uploads/ saat Simpan.'),
+      hint(f));
   }
 
   function photosField(f, path) {

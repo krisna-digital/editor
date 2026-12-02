@@ -119,7 +119,7 @@ ED.TABS = [
   {
     id: 'cerita', label: 'Cerita', target: 'sec-story', fields: [
       { path: 'story.title', label: 'Judul', type: 'text' },
-      { path: 'story.videoUrl', label: 'Link video (YouTube atau .mp4)', type: 'url', hint: 'Kosongkan bila tidak ada video.' },
+      { path: 'story.videoUrl', label: 'Video cerita', type: 'video', hint: 'Unggah berkas MP4/MOV, atau tempel link YouTube. Kosongkan bila tidak ada video.' },
       { path: 'story.intro', label: 'Pengantar (opsional)', type: 'textarea', rows: 3 },
       {
         path: 'story.items', type: 'list', label: 'Linimasa cerita', itemLabel: 'Kisah', addLabel: '+ Tambah kisah',
