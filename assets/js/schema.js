@@ -6,6 +6,21 @@ ED.FONTS_HEAD = ['Cinzel', 'Playfair Display', 'Cormorant Garamond'];
 ED.FONTS_SCRIPT = ['Great Vibes', 'Allura', 'Parisienne'];
 ED.FONTS_BODY = ['Cormorant Garamond', 'Playfair Display'];
 
+/* Font lokal dari folder assets/font/<tema>/. Nilai = nama font (disimpan ke theme.scriptFont),
+ * path = berkas font yang juga diunggah ke repo undangan saat simpan, agar desain dapat memakainya. */
+ED.FONT_FILES = {
+  'Ananda': 'assets/font/ananda_2/Ananda Personal Use.ttf',
+  'Ananda Black': 'assets/font/ananda_2/Ananda Black Personal Use.ttf',
+  'Australian Mirages': 'assets/font/australian_mirages/Australian Mirages.ttf',
+  'Australian Mirages Bold': 'assets/font/australian_mirages/Australian Mirages Bold.ttf',
+  'Royal Wedding': 'assets/font/royal_wedding/RoyalWedding-Regular.ttf',
+  'Sephora & Hayden': 'assets/font/sephora_hayden/Sephora & Hayden.ttf',
+};
+
+function scriptFontOptions() {
+  return ED.FONTS_SCRIPT.concat(Object.keys(ED.FONT_FILES).map((n) => [n, n + ' (font lokal)']));
+}
+
 const person = (key) => [
   { path: `${key}.photo`, viewPath: `${key}.photoView`, label: 'Foto', type: 'image', slug: key, maxSize: 1200, hint: 'Atur zoom dan posisi foto agar komposisi sesuai.' },
   { path: `${key}.name`, label: 'Nama lengkap', type: 'text' },
@@ -30,8 +45,9 @@ ED.TABS = [
       { path: 'theme.bg', label: 'Warna latar', type: 'color' },
       { path: 'theme.text', label: 'Warna teks', type: 'color' },
       { path: 'theme.headingFont', label: 'Huruf judul', type: 'select', options: ED.FONTS_HEAD },
-      { path: 'theme.scriptFont', label: 'Huruf nama mempelai', type: 'select', options: ED.FONTS_SCRIPT },
-      { path: 'theme.bodyFont', label: 'Huruf isi', type: 'select', options: ED.FONTS_BODY }
+      { path: 'theme.scriptFont', label: 'Huruf nama mempelai', type: 'select', options: scriptFontOptions() },
+      { path: 'theme.bodyFont', label: 'Huruf isi', type: 'select', options: ED.FONTS_BODY },
+      { path: 'theme.ornament', viewPath: 'theme.ornamentView', label: 'Ornament hiasan (PNG/SVG)', type: 'image', slug: 'ornament', maxSize: 1600, hint: 'Ganti hiasan dekorasi desain undangan. Format PNG atau SVG.' }
     ]
   },
   {
@@ -66,14 +82,15 @@ ED.TABS = [
     id: 'acara', label: 'Acara', target: 'sec-events', fields: [
       {
         path: 'events', type: 'list', label: 'Daftar acara', itemLabel: 'Acara', addLabel: '+ Tambah acara',
-        newItem: { title: '', day: '', dateText: '', timeText: '', place: '', address: '', mapUrl: '' },
+        newItem: { title: '', day: '', dateText: '', timeText: '', place: '', address: '', mapUrl: '', nama: '' },
         fields: [
           { key: 'title', label: 'Judul acara', type: 'text' },
+          { key: 'nama', label: 'Nama (contoh: siapa yang mepandes)', type: 'text', hint: 'Diisi untuk acara tambahan di luar nikah, misal nama yang mepandes.' },
           { key: 'day', label: 'Hari', type: 'text' },
-          { key: 'dateText', label: 'Tanggal (teks)', type: 'text' },
-          { key: 'timeText', label: 'Waktu', type: 'text' },
+          { key: 'dateText', label: 'Tanggal (teks)', type: 'text', hint: 'Kosongkan bila acara ini digabung dengan jadwal nikah.' },
+          { key: 'timeText', label: 'Waktu', type: 'text', hint: 'Kosongkan bila acara ini digabung dengan jadwal nikah.' },
           { key: 'place', label: 'Nama tempat', type: 'text' },
-          { key: 'address', label: 'Alamat', type: 'textarea', rows: 2 },
+          { key: 'address', label: 'Alamat', type: 'textarea', rows: 2, hint: 'Kosongkan bila sama dengan alamat acara nikah.' },
           { key: 'mapUrl', label: 'Link Google Maps', type: 'url' }
         ]
       },

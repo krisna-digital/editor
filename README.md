@@ -33,3 +33,15 @@ Pada kunjungan pertama, isi pengaturan (pemilik repo, nama repo undangan, branch
 ## Pratinjau
 
 Pratinjau memuat halaman undangan yang sudah ter-deploy dengan `?preview=1`, lalu mengirim data yang sedang diedit lewat `postMessage`. Jadi repo undangan harus sudah aktif di GitHub Pages. Bila memakai domain sendiri, isi *URL halaman undangan* di Pengaturan.
+
+## Font lokal untuk nama mempelai
+
+Di tab **Umum & Tema** > "Huruf nama mempelai" tersedia juga font lokal dari folder `assets/font/<tema>/` editor (ditandai "(font lokal)"), misal *Ananda*, *Ananda Black*, *Australian Mirages*, *Australian Mirages Bold*, *Royal Wedding*, dan *Sephora & Hayden*. Pilihan disimpan ke `theme.scriptFont` di `data.json`, dan berkas font-nya otomatis diunggah ke `assets/font/<tema>/` di repo undangan saat **Simpan**, agar desain undangan dapat memuatnya lewat `@font-face` (pastikan CSS desain merujuk ke nama font dan path tersebut).
+
+## Ornament hiasan (PNG/SVG)
+
+Di tab **Umum & Tema** > "Ornament hiasan (PNG/SVG)" Anda bisa mengganti hiasan dekorasi desain dengan meng-upload berkas PNG atau SVG. Path disimpan ke `theme.ornament` di `data.json`.
+
+## Acara tambahan di luar nikah (contoh: mepandes)
+
+Di tab **Acara**, tambahkan acara baru (misal "Mepandes") lalu isi **Judul** dan **Nama (contoh: siapa yang mepandes)** saja. Biarkan Tanggal, Waktu, Nama tempat, dan Alamat kosong — alamat digabung dengan alamat acara nikah. Bila judul acara mengandung kata "pandes", kolom Tanggal/Waktu/Nama tempat/Alamat secara otomatis disembunyikan di form.

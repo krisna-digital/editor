@@ -67,6 +67,18 @@
   };
   const currentTab = () => ED.TABS.find((t) => t.id === S.tab) || ED.TABS[0];
 
+  /* ---------- font lokal ---------- */
+  // Berkas font lokal diambil dari repo editor ini (origin yang sama), lalu diunggah ke repo undangan.
+  async function fontBlob(path) {
+    const res = await fetch(new URL(path, window.location.href));
+    if (!res.ok) throw new Error('Font tidak dapat dimuat (' + res.status + ').');
+    return res.blob();
+  }
+  function fontFormat(path) {
+    const ext = path.slice(path.lastIndexOf('.')).toLowerCase();
+    return ext === '.otf' ? 'opentype' : 'truetype';
+  }
+
   /* ---------- status & toast ---------- */
   function setStatus(text, cls = '') {
     const el = $('#status');
@@ -114,6 +126,24 @@
     const files = {};
     S.blobs.forEach((b, p) => { if (!S.sent.has(p)) { files[p] = b; S.sent.add(p); } });
     iframe.contentWindow.postMessage({ type: 'preview', data: S.data, files, showCover: !!currentTab().showCover }, '*');
+    injectPreviewFont();
+  }
+
+  function injectPreviewFont() {
+    const font = getPath(S.data, 'theme.scriptFont');
+    const fpath = font && ED.FONT_FILES[font];
+    if (!fpath) return;
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      let style = doc.getElementById('ed-font-face');
+      if (!style) {
+        style = doc.createElement('style');
+        style.id = 'ed-font-face';
+        doc.head.appendChild(style);
+      }
+      const url = new URL(fpath, window.location.href).href;
+      style.textContent = `@font-face { font-family: '${font}'; src: url('${url}') format('${fontFormat(fpath)}'); }`;
+    } catch (e) { /* lint lain-domain, abaikan */ }
   }
   function scrollPreview() {
     if (S.previewReady && iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'scroll', id: currentTab().target }, '*');
@@ -354,12 +384,16 @@
     if (!Array.isArray(arr)) { arr = []; setPath(S.data, path, arr); }
     const rerender = () => { const y = $('#panel').scrollTop; renderPanel(); $('#panel').scrollTop = y; };
     arr.forEach((_, i) => {
+      const item = arr[i];
+      const mepandes = item && String(item.title || '').toLowerCase().includes('pandes');
+      // Acara tambahan di luar nikah (contoh mepandes): cukup Judul + Nama, biarkan tanggal/jam/alamat kosong.
+      const itemFields = mepandes ? f.fields.filter((sf) => ['title', 'day', 'nama'].includes(sf.key)) : f.fields;
       box.append(h('div', { class: 'item' },
         h('div', { class: 'item-head' }, h('span', {}, `${f.itemLabel || 'Item'} ${i + 1}`),
           h('button', { type: 'button', class: 'btn small', title: 'Naik', onclick: () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; changed(); rerender(); } } }, '↑'),
           h('button', { type: 'button', class: 'btn small', title: 'Turun', onclick: () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; changed(); rerender(); } } }, '↓'),
           h('button', { type: 'button', class: 'btn small danger', title: 'Hapus', onclick: () => { arr.splice(i, 1); changed(); rerender(); } }, '✕')),
-        h('div', { class: 'item-body' }, f.fields.map((sf) => renderField(sf, `${path}.${i}`)))));
+        h('div', { class: 'item-body' }, itemFields.map((sf) => renderField(sf, `${path}.${i}`)))));
     });
     box.append(h('button', { type: 'button', class: 'btn small', onclick: () => { arr.push(JSON.parse(JSON.stringify(f.newItem || {}))); changed(); rerender(); } }, f.addLabel || '+ Tambah'));
     return box;
@@ -420,6 +454,9 @@
       guestsView(inner);
     } else {
       tab.fields.forEach((f) => inner.append(renderField(f, '')));
+      if (tab.id === 'acara') {
+        inner.append(h('p', { class: 'note' }, 'Catatan: untuk acara tambahan di luar nikah (contoh: mepandes), isi Judul dan Nama saja. Biarkan Tanggal, Waktu, Nama tempat, dan Alamat kosong — alamat digabung dengan acara nikah.'));
+      }
       if (tab.id === 'ucapan') {
         inner.append(h('details', {}, h('summary', {}, 'Panduan: simpan ucapan ke Google Sheets'),
           h('ol', {},
@@ -467,6 +504,12 @@
       const used = collectPaths(S.data);
       const files = [{ path: 'data.json', text: JSON.stringify(S.data, null, 2) + '\n' }];
       S.pending.forEach((blob, path) => { if (used.has(path)) files.push({ path, blob }); });
+      const scriptFont = getPath(S.data, 'theme.scriptFont');
+      if (scriptFont && ED.FONT_FILES[scriptFont] && !used.has(ED.FONT_FILES[scriptFont])) {
+        try {
+          files.push({ path: ED.FONT_FILES[scriptFont], blob: await fontBlob(ED.FONT_FILES[scriptFont]) });
+        } catch (e) { toast('Gagal memuat font lokal: ' + e.message, true); }
+      }
       const api = gh();
       let deletes = [];
       if (S.cfg.cleanup) {
