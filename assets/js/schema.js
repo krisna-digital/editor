@@ -47,7 +47,7 @@ ED.TABS = [
       { path: 'theme.headingFont', label: 'Huruf judul', type: 'select', options: ED.FONTS_HEAD },
       { path: 'theme.scriptFont', label: 'Huruf nama mempelai', type: 'select', options: scriptFontOptions() },
       { path: 'theme.bodyFont', label: 'Huruf isi', type: 'select', options: ED.FONTS_BODY },
-      { path: 'theme.ornament', viewPath: 'theme.ornamentView', label: 'Ornament hiasan (PNG/SVG)', type: 'image', slug: 'ornament', maxSize: 1600, hint: 'Ganti hiasan dekorasi desain undangan. Format PNG atau SVG.' }
+      { path: 'theme.ornament', label: 'Ornamen hiasan (PNG/SVG)', type: 'image', slug: 'ornament', maxSize: 1600, keepAlpha: true, hint: 'Mengganti ornamen bunga di pojok setiap bagian undangan. Format PNG (latar transparan) atau SVG. Klik Hapus untuk kembali ke ornamen bawaan.' }
     ]
   },
   {
@@ -82,16 +82,17 @@ ED.TABS = [
     id: 'acara', label: 'Acara', target: 'sec-events', fields: [
       {
         path: 'events', type: 'list', label: 'Daftar acara', itemLabel: 'Acara', addLabel: '+ Tambah acara',
-        newItem: { title: '', day: '', dateText: '', timeText: '', place: '', address: '', mapUrl: '', nama: '' },
+        newItem: { title: '', names: [] },
+        // Acara 1 = pernikahan (lengkap). Acara 2 dst. = judul + nama saja.
         fields: [
           { key: 'title', label: 'Judul acara', type: 'text' },
-          { key: 'nama', label: 'Nama (contoh: siapa yang mepandes)', type: 'text', hint: 'Diisi untuk acara tambahan di luar nikah, misal nama yang mepandes.' },
-          { key: 'day', label: 'Hari', type: 'text' },
-          { key: 'dateText', label: 'Tanggal (teks)', type: 'text', hint: 'Kosongkan bila acara ini digabung dengan jadwal nikah.' },
-          { key: 'timeText', label: 'Waktu', type: 'text', hint: 'Kosongkan bila acara ini digabung dengan jadwal nikah.' },
-          { key: 'place', label: 'Nama tempat', type: 'text' },
-          { key: 'address', label: 'Alamat', type: 'textarea', rows: 2, hint: 'Kosongkan bila sama dengan alamat acara nikah.' },
-          { key: 'mapUrl', label: 'Link Google Maps', type: 'url' }
+          { key: 'names', label: 'Nama mempelai / peserta (opsional, 1-10 nama)', type: 'names', max: 10, only: 'extra' },
+          { key: 'day', label: 'Hari', type: 'text', only: 'main' },
+          { key: 'dateText', label: 'Tanggal (teks)', type: 'text', only: 'main' },
+          { key: 'timeText', label: 'Waktu', type: 'text', only: 'main' },
+          { key: 'place', label: 'Nama tempat', type: 'text', only: 'main' },
+          { key: 'address', label: 'Alamat', type: 'textarea', rows: 2, only: 'main' },
+          { key: 'mapUrl', label: 'Link Google Maps', type: 'url', only: 'main' }
         ]
       },
       { type: 'heading', label: 'Penutup acara' },

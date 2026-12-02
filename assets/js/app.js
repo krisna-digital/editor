@@ -167,7 +167,7 @@
       i.src = u;
     });
   }
-  async function prepareImage(file, max = 1600) {
+  async function prepareImage(file, max = 1600, keepAlpha = false) {
     if (file.type === 'image/svg+xml') return { blob: file, ext: '.svg' };
     if (file.type === 'image/gif') return { blob: file, ext: '.gif' };
     const img = await loadImg(file);
@@ -177,17 +177,17 @@
     const c = document.createElement('canvas');
     c.width = w; c.height = hh;
     const x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh);
+    if (!keepAlpha) { x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); }
     x.drawImage(img, 0, 0, w, hh);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    const blob = await new Promise((r) => (keepAlpha ? c.toBlob(r, 'image/png') : c.toBlob(r, 'image/jpeg', 0.85)));
     if (!blob) throw new Error('Gagal memproses gambar.');
-    return { blob, ext: '.jpg' };
+    return { blob, ext: keepAlpha ? '.png' : '.jpg' };
   }
   function stage(path, blob) { S.pending.set(path, blob); S.blobs.set(path, blob); }
   function unstage(path) { S.pending.delete(path); }
 
   async function pickImage(file, f) {
-    const { blob, ext } = await prepareImage(file, f.maxSize || 1600);
+    const { blob, ext } = await prepareImage(file, f.maxSize || 1600, !!f.keepAlpha);
     const path = `assets/uploads/${f.slug || 'foto'}-${uid()}${ext}`;
     stage(path, blob);
     return path;
@@ -208,6 +208,7 @@
     const path = f.path || `${base}.${f.key}`;
     switch (f.type) {
       case 'list': return listField(f, path);
+      case 'names': return namesField(f, path);
       case 'image': return mediaField(f, path, 'image');
       case 'audio': return mediaField(f, path, 'audio');
       case 'imagelist': return photosField(f, path);
@@ -378,6 +379,35 @@
       h('span', { class: 'hint' }, 'Foto otomatis dikecilkan agar ringan. Urutan di sini = urutan di undangan.'));
   }
 
+  function namesField(f, path) {
+    const max = f.max || 10;
+    let arr = getPath(S.data, path);
+    if (!Array.isArray(arr)) {
+      // Data lama: satu nama di kolom "nama".
+      const parent = path.slice(0, path.lastIndexOf('.'));
+      const old = getPath(S.data, parent + '.nama');
+      arr = old ? [String(old)] : [];
+      setPath(S.data, path, arr);
+    }
+    const box = h('div', { class: 'field' }, h('span', { class: 'lbl' }, f.label));
+    const rows = h('div');
+    const draw = () => {
+      rows.replaceChildren(...arr.map((n, i) => {
+        const inp = h('input', { type: 'text', placeholder: `Nama ${i + 1}` });
+        inp.value = n || '';
+        inp.addEventListener('input', () => { arr[i] = inp.value; changed(); });
+        return h('div', { class: 'row', style: 'display:flex;gap:6px;margin-bottom:6px' }, inp,
+          h('button', { type: 'button', class: 'btn small danger', title: 'Hapus nama', onclick: () => { arr.splice(i, 1); changed(); draw(); } }, '✕'));
+      }));
+      add.hidden = arr.length >= max;
+      if (!arr.length) rows.append(h('p', { class: 'note' }, 'Belum ada nama (boleh dikosongkan).'));
+    };
+    const add = h('button', { type: 'button', class: 'btn small', onclick: () => { if (arr.length < max) { arr.push(''); changed(); draw(); } } }, '+ Tambah nama');
+    box.append(rows, add, h('span', { class: 'hint' }, `Maksimal ${max} nama.`));
+    draw();
+    return box;
+  }
+
   function listField(f, path) {
     const box = h('div', { class: 'field' }, h('span', { class: 'lbl' }, f.label));
     let arr = getPath(S.data, path);
@@ -385,11 +415,10 @@
     const rerender = () => { const y = $('#panel').scrollTop; renderPanel(); $('#panel').scrollTop = y; };
     arr.forEach((_, i) => {
       const item = arr[i];
-      const mepandes = item && String(item.title || '').toLowerCase().includes('pandes');
-      // Acara tambahan di luar nikah (contoh mepandes): cukup Judul + Nama, biarkan tanggal/jam/alamat kosong.
-      const itemFields = mepandes ? f.fields.filter((sf) => ['title', 'day', 'nama'].includes(sf.key)) : f.fields;
+      // Acara 1 = pernikahan (lengkap). Acara 2 dst.: hanya judul + nama (tanpa tanggal, jam, alamat).
+      const itemFields = f.fields.filter((sf) => !sf.only || sf.only === (i === 0 ? 'main' : 'extra'));
       box.append(h('div', { class: 'item' },
-        h('div', { class: 'item-head' }, h('span', {}, `${f.itemLabel || 'Item'} ${i + 1}`),
+        h('div', { class: 'item-head' }, h('span', {}, `${f.itemLabel || 'Item'} ${i + 1}${path === 'events' && i === 0 ? ' (Pernikahan)' : ''}`),
           h('button', { type: 'button', class: 'btn small', title: 'Naik', onclick: () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; changed(); rerender(); } } }, '↑'),
           h('button', { type: 'button', class: 'btn small', title: 'Turun', onclick: () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; changed(); rerender(); } } }, '↓'),
           h('button', { type: 'button', class: 'btn small danger', title: 'Hapus', onclick: () => { arr.splice(i, 1); changed(); rerender(); } }, '✕')),
@@ -455,7 +484,7 @@
     } else {
       tab.fields.forEach((f) => inner.append(renderField(f, '')));
       if (tab.id === 'acara') {
-        inner.append(h('p', { class: 'note' }, 'Catatan: untuk acara tambahan di luar nikah (contoh: mepandes), isi Judul dan Nama saja. Biarkan Tanggal, Waktu, Nama tempat, dan Alamat kosong — alamat digabung dengan acara nikah.'));
+        inner.append(h('p', { class: 'note' }, 'Catatan: Acara 1 adalah pernikahan (lengkap dengan tanggal, waktu, dan alamat). Acara 2 dan seterusnya hanya menampilkan judul acara dan nama (1-10 nama, opsional).'));
       }
       if (tab.id === 'ucapan') {
         inner.append(h('details', {}, h('summary', {}, 'Panduan: simpan ucapan ke Google Sheets'),
